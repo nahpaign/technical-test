@@ -27,7 +27,6 @@ ROOMS = {"1 ROOM": 1, "2 ROOM": 2, "3 ROOM": 3, "4 ROOM": 4, "5 ROOM": 5,
          "EXECUTIVE": 6, "MULTI-GENERATION": 6}
 
 NUM_COLS = ["floor_area_sqm", "remaining_lease_years", "storey_mid", "rooms"]
-ONEHOT_COLS = ["town", "region", "flat_model_grp"]
 
 
 def prepare_listings(df: pd.DataFrame, start: str = "2017-01-01",
@@ -46,32 +45,20 @@ def prepare_listings(df: pd.DataFrame, start: str = "2017-01-01",
     return d.reset_index(drop=True)
 
 
-# def build_features(d: pd.DataFrame):
-#     """Feature matrix in which every feature counts equally in the distance.
-
-#     - Numbers are standardised: a one-standard-deviation difference adds 1 to the squared distance.
-#     - One-hot columns are scaled by 1/sqrt(2): two listings in different categories differ in
-#       two columns, so a mismatch also adds 1 to the squared distance.
-#     - The mature flag (0/1) adds 1 when two listings differ.
-#     """
-#     num = StandardScaler().fit_transform(d[NUM_COLS])
-#     dummies = pd.get_dummies(d[ONEHOT_COLS])
-#     onehot = dummies.to_numpy(dtype=float) / np.sqrt(2)
-#     mature = d[["mature"]].to_numpy(dtype=float)
-#     X = np.hstack([num, onehot, mature])
-#     names = NUM_COLS + list(dummies.columns) + ["mature"]
-#     return X, names
-
-def build_features(d: pd.DataFrame, location_weight: float = 1.0):
-    """Feature matrix in which each feature counts equally in the distance, except location.
+def build_features(d: pd.DataFrame, location_weight: float = 1.0, size_weight: float = 0.5):
+    """Feature matrix in which each concept counts equally in the distance.
 
     - Numbers are standardised: a one-standard-deviation difference adds 1 to the squared distance.
+    - Size is measured twice (floor area and rooms are 0.94 correlated), so each is multiplied by
+      sqrt(size_weight); with size_weight=0.5, size as a whole counts the same as one feature.
     - One-hot columns are scaled by 1/sqrt(2): a category mismatch differs in two columns, so it
       also adds 1 to the squared distance.
     - Location (town, region, mature flag) is multiplied by sqrt(location_weight), so a location
       mismatch adds location_weight instead of 1. location_weight=0 removes location entirely.
     """
     num = StandardScaler().fit_transform(d[NUM_COLS])
+    size_idx = [NUM_COLS.index("floor_area_sqm"), NUM_COLS.index("rooms")]
+    num[:, size_idx] *= np.sqrt(size_weight)
     model = pd.get_dummies(d["flat_model_grp"], prefix="model")
     loc = pd.get_dummies(d[["town", "region"]])
     s = np.sqrt(location_weight)
