@@ -21,7 +21,7 @@ technical-test/
 │   └── 2_link_analysis.ipynb
 ├── outputs/
 │   └── figures/            # charts saved by the notebooks
-├── slides/                 # presentation slides
+├── slides/                 # presentation slides (PDF)
 ├── src/
 │   ├── __init__.py
 │   ├── cleaning.py         # loading, cleaning and remaining-lease calculation
@@ -101,15 +101,20 @@ The two notebooks are independent: each loads and cleans the raw data itself, so
 
 | Notebook | Run time | Slowest steps |
 | --- | --- | --- |
-| `1_model_prediction` | about [X] minutes | Random forest, LightGBM tuning (time-ordered cross-validation) |
-| `2_link_analysis`, Tasks I–II | about [Y] minutes | Nearest-neighbour searches, Louvain on about 2.5 million edges (run five times for the robustness check) |
-| `2_link_analysis`, Task III | about 40 minutes | GraphSAGE training: 4 model versions × 3 seeds |
+| `1_model_prediction` | about 10 minutes | Random forest, LightGBM tuning (time-ordered cross-validation) |
+| `2_link_analysis` | about 60 minutes | GraphSAGE training (Task III, about 50 minutes: 4 model versions × 3 seeds); Louvain runs |
 
-For a quicker check of Task III, set `SEEDS = [42]` in its first code cell. This trains each model once and takes about a third of the time.
+For a quicker check of Task III, set `SEEDS = [42]` in its first code cell. This trains each model once and cuts Task III to about 15–20 minutes.
+
+To run a notebook from the terminal instead (this also checks that every cell runs without errors):
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 notebooks/1_model_prediction.ipynb
+```
 
 ## Outputs
 
-- Charts are saved to `outputs/figures/`: `01`–`17` from notebook 1, `la_00`–`la_10` from notebook 2.
+- Charts are saved to `outputs/figures/`: `01`–`17` (including `16b`) from notebook 1, and `la_00`–`la_10` (including `la_00b` and `la_00c`) from notebook 2.
 - The cleaned dataset is written to `data/processed/` (excluded from git, as it is recreated on each run).
 
 ## Reproducibility
